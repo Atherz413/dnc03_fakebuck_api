@@ -7,6 +7,8 @@ import {
   type ExceptionFilter,
 } from '@nestjs/common';
 import type { Response } from 'express';
+import { DomainError } from '../error/domain.error.js';
+import { domainErrorStatus } from './domain-error-status.js';
 
 interface ErrorBody {
   code: string;
@@ -20,10 +22,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
 
   catch(exception: unknown, host: ArgumentsHost) {
     const res = host.switchToHttp().getResponse<Response>();
-    const status: number =
-      exception instanceof HttpException
-        ? exception.getStatus()
-        : HttpStatus.INTERNAL_SERVER_ERROR;
+    const status = this.toStatus(exception);
 
     if (status >= 500) {
       this.logger.error(exception);
@@ -38,7 +37,23 @@ export class AllExceptionsFilter implements ExceptionFilter {
     res.status(status).json({ error: this.toErrorBody(exception, status) });
   }
 
+  private toStatus(exception: unknown): number {
+    if (exception instanceof DomainError) {
+      return domainErrorStatus[exception.code];
+    }
+
+    if (exception instanceof HttpException) {
+      return exception.getStatus();
+    }
+
+    return HttpStatus.INTERNAL_SERVER_ERROR;
+  }
+
   private toErrorBody(exception: unknown, status: number): ErrorBody {
+    if (exception instanceof DomainError) {
+      return { code: exception.code, message: exception.message };
+    }
+
     if (!(exception instanceof HttpException)) {
       return {
         code: 'INTERNAL_SERVER_ERROR',
