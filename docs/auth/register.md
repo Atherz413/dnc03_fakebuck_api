@@ -2,7 +2,10 @@
 
 สมัครสมาชิกใหม่ด้วยอีเมลและรหัสผ่าน
 
-> **สถานะ:** ฉบับร่าง ตอนนี้มีแค่ route ที่ตอบ `201` โดยไม่มี body ส่วนอื่นในเอกสารนี้ยังไม่ได้ implement
+> **สถานะ:** ฉบับร่าง
+>
+> - **ใช้ได้แล้ว:** การตรวจ request body และรูปแบบ error
+> - **ยังไม่ได้ implement:** การบันทึกผู้ใช้ การตรวจอีเมลซ้ำ (`409`) และ body ของ `201` ตอนนี้ request ที่ถูกต้องจะได้ `201` โดยไม่มี body
 
 ## Endpoint
 
@@ -17,8 +20,8 @@
 
 | Field | Type | Required | เงื่อนไข |
 |---|---|---|---|
-| `email` | string | ใช่ | รูปแบบอีเมลถูกต้อง และไม่ซ้ำกับผู้ใช้อื่น ระบบแปลงเป็นตัวพิมพ์เล็กก่อนบันทึก |
-| `password` | string | ใช่ | 8–128 ตัวอักษร |
+| `email` | string | ใช่ | รูปแบบอีเมลถูกต้อง ไม่เกิน 254 ตัวอักษร และไม่ซ้ำกับผู้ใช้อื่น ระบบตัดช่องว่างหัวท้ายและแปลงเป็นตัวพิมพ์เล็กก่อนตรวจ |
+| `password` | string | ใช่ | 8–128 ตัวอักษร ใช้ได้เฉพาะ `A-Z` `a-z` `0-9` และ `@` `_` `!` ห้ามมีช่องว่าง ไม่บังคับว่าต้องมีครบทุกแบบ |
 
 Field อื่นที่ส่งมาจะถูกตัดทิ้ง
 
@@ -37,6 +40,7 @@ Field อื่นที่ส่งมาจะถูกตัดทิ้ง
 | [`400 Bad Request`](#400-bad-request) | `VALIDATION_ERROR` | ข้อมูลไม่ผ่านเงื่อนไข |
 | [`400 Bad Request`](#400-bad-request) | `INVALID_JSON` | JSON ผิดรูปแบบ |
 | [`409 Conflict`](#409-conflict) | `EMAIL_ALREADY_EXISTS` | อีเมลนี้ถูกใช้แล้ว |
+| [`413 Payload Too Large`](#413-payload-too-large) | `PAYLOAD_TOO_LARGE` | Request body ใหญ่เกิน 100 kB |
 | [`500 Internal Server Error`](#500-internal-server-error) | `INTERNAL_SERVER_ERROR` | เกิดข้อผิดพลาดที่เซิร์ฟเวอร์ |
 
 ### 201 Created
@@ -83,9 +87,24 @@ Error ทุกแบบอยู่ใน key `error`
 
 Field เดียวกันอาจมีหลายรายการใน `details` ถ้าผิดหลายเงื่อนไข
 
+Error ที่ไม่ได้กำหนด `code` ไว้จะใช้ชื่อของ status แทน เช่น `404` เป็น `NOT_FOUND`
+
 ### 400 Bad Request
 
 #### `VALIDATION_ERROR`
+
+ข้อความที่เป็นไปได้ใน `details`:
+
+| `field` | สาเหตุ | `message` |
+|---|---|---|
+| `""` | ไม่ได้ส่ง body, body ไม่ใช่ object หรือ Content-Type ไม่ใช่ `application/json` | `Request body is required and must be an object` |
+| `email` | ไม่ได้ส่ง หรือไม่ใช่ string | `Email is required and must be a string` |
+| `email` | รูปแบบไม่ถูกต้อง | `Email must be a valid email address` |
+| `email` | ยาวเกิน 254 ตัวอักษร | `Email must be at most 254 characters` |
+| `password` | ไม่ได้ส่ง หรือไม่ใช่ string | `Password is required and must be a string` |
+| `password` | สั้นกว่า 8 ตัวอักษร | `Password must be at least 8 characters` |
+| `password` | ยาวเกิน 128 ตัวอักษร | `Password must be at most 128 characters` |
+| `password` | มีอักขระที่ไม่อนุญาต หรือเป็น string ว่าง | `Password may only contain letters, numbers, and @ _ !` |
 
 ข้อมูลไม่ผ่านเงื่อนไข:
 
@@ -97,11 +116,15 @@ Field เดียวกันอาจมีหลายรายการใ�
     "details": [
       {
         "field": "email",
-        "message": "Invalid email address"
+        "message": "Email must be a valid email address"
       },
       {
         "field": "password",
-        "message": "Too small: expected string to have >=8 characters"
+        "message": "Password must be at least 8 characters"
+      },
+      {
+        "field": "password",
+        "message": "Password may only contain letters, numbers, and @ _ !"
       }
     ]
   }
@@ -118,11 +141,28 @@ Field เดียวกันอาจมีหลายรายการใ�
     "details": [
       {
         "field": "email",
-        "message": "Invalid input: expected string, received undefined"
+        "message": "Email is required and must be a string"
       },
       {
         "field": "password",
-        "message": "Invalid input: expected string, received undefined"
+        "message": "Password is required and must be a string"
+      }
+    ]
+  }
+}
+```
+
+ไม่ได้ส่ง body:
+
+```json
+{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Validation failed",
+    "details": [
+      {
+        "field": "",
+        "message": "Request body is required and must be an object"
       }
     ]
   }
@@ -151,6 +191,19 @@ JSON ผิดรูปแบบ:
   "error": {
     "code": "EMAIL_ALREADY_EXISTS",
     "message": "Email already exists"
+  }
+}
+```
+
+### 413 Payload Too Large
+
+#### `PAYLOAD_TOO_LARGE`
+
+```json
+{
+  "error": {
+    "code": "PAYLOAD_TOO_LARGE",
+    "message": "request entity too large"
   }
 }
 ```
