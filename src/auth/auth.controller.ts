@@ -1,4 +1,5 @@
 import { Body, Controller, Post } from '@nestjs/common';
+import type { User } from '../user/user.types.js';
 import { AuthService } from './auth.service.js';
 import { registerSchema, type RegisterDto } from './dto/register.dto.js';
 
@@ -7,7 +8,11 @@ export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
   @Post('register')
-  register(@Body({ schema: registerSchema }) body: RegisterDto) {
-    return this.authService.register(body);
+  async register(
+    @Body({ schema: registerSchema }) body: RegisterDto,
+  ): Promise<{ data: User }> {
+    const user = await this.authService.register(body);
+
+    return { data: user };
   }
 }
