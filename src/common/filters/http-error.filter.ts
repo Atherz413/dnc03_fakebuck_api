@@ -7,7 +7,9 @@ import {
   Logger,
 } from '@nestjs/common';
 import type { Response } from 'express';
+import { DomainError } from '../errors/domain.error.js';
 import { AppException, type ErrorBody } from '../exceptions/app.exception.js';
+import { domainErrorStatus } from './domain-error-status.js';
 
 /**
  * Renders every error as `{ error: { code, message, details? } }`.
@@ -23,6 +25,14 @@ export class HttpErrorFilter implements ExceptionFilter {
   }
 
   private toResponse(exception: unknown): [number, ErrorBody] {
+    if (exception instanceof DomainError) {
+      const { code, message } = exception;
+      return [
+        domainErrorStatus[code] ?? HttpStatus.BAD_REQUEST,
+        { error: { code, message } },
+      ];
+    }
+
     if (exception instanceof AppException) {
       const { code, message, details } = exception;
       return [
