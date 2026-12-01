@@ -2,7 +2,7 @@
 
 Create a new user account.
 
-> **Status: draft.** The route validates the body and answers errors in the format below, but does not save anything yet: a valid body returns `201` with an empty body. The `201` body, the `409` and the `{ data }` envelope are the target and may change.
+> **Status: implemented.** Every response below is what the route returns today. The `500` has not been exercised.
 
 | | |
 |---|---|
@@ -16,7 +16,7 @@ Create a new user account.
 | Field | Type | Required | Rules |
 |---|---|---|---|
 | `email` | string | yes | Valid email address. Trimmed and lower-cased before it is checked and stored. Must not already be registered. |
-| `password` | string | yes | 8 to 72 characters. Plain text; hashed before it is stored. |
+| `password` | string | yes | 8 to 72 characters. Plain text; hashed with argon2id before it is stored. |
 
 Unknown fields are ignored.
 
@@ -138,7 +138,9 @@ The body cannot be parsed as JSON (for example a trailing comma or a missing quo
 
 ### 409 Conflict
 
-An account with this email already exists.
+An account with this email already exists. Emails are compared after trimming and lower-casing, so `Jane@Example.com ` conflicts with `jane@example.com`.
+
+This answer tells the caller that the email has an account. That is accepted for now; rate limiting on this route is planned.
 
 ```json
 {
@@ -174,4 +176,4 @@ Unexpected server error, such as the database being unreachable. No internal det
 ## Open questions
 
 - Whether registration also signs the user in and returns a token.
-- The `{ data }` envelope needs a response interceptor, which does not exist yet. (The `{ error }` envelope is in place.)
+- Whether the `{ data }` envelope moves from this controller into a response interceptor once more routes use it.
