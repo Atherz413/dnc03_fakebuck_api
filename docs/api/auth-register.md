@@ -2,7 +2,7 @@
 
 Create a new user account.
 
-> **Status: draft.** The route exists but does not read the body, validate it or save anything yet; it returns `201` with an empty body. The contract below is the target and may change.
+> **Status: draft.** The route validates the body and answers errors in the format below, but does not save anything yet: a valid body returns `201` with an empty body. The `201` body, the `409` and the `{ data }` envelope are the target and may change.
 
 | | |
 |---|---|
@@ -15,17 +15,15 @@ Create a new user account.
 
 | Field | Type | Required | Rules |
 |---|---|---|---|
-| `email` | string | yes | Valid email address. Must not already be registered. |
-| `password` | string | yes | Plain-text password, hashed before it is stored. Minimum length to be decided. |
-| `displayName` | string | no | Name shown on the profile. |
+| `email` | string | yes | Valid email address. Trimmed and lower-cased before it is checked and stored. Must not already be registered. |
+| `password` | string | yes | 8 to 72 characters. Plain text; hashed before it is stored. |
 
 Unknown fields are ignored.
 
 ```json
 {
   "email": "jane@example.com",
-  "password": "correct-horse-battery-staple",
-  "displayName": "Jane Doe"
+  "password": "correct-horse-battery-staple"
 }
 ```
 
@@ -51,7 +49,7 @@ The user was created. The user is wrapped in `data`, which holds exactly these f
   "data": {
     "id": "0193a7f2-6c1e-7b3a-9f4d-2e8c1a5b7d90",
     "email": "jane@example.com",
-    "displayName": "Jane Doe",
+    "displayName": null,
     "bio": null,
     "profileImageUrl": null,
     "coverImageUrl": null,
@@ -91,16 +89,43 @@ The body is valid JSON but is missing a required field or a field breaks a rule.
     "message": "Validation failed",
     "details": [
       { "field": "email", "message": "Invalid email address" },
-      { "field": "password", "message": "Too small: expected string to have >=8 characters" },
-      { "field": "password", "message": "Invalid string: must match pattern /\\d/" }
+      { "field": "password", "message": "Password must be at least 8 characters" }
     ]
+  }
+}
+```
+
+Messages per field:
+
+| Field | Problem | `message` |
+|---|---|---|
+| `email` | Missing | `Email is required` |
+| `email` | Not a string | `Email must be a string` |
+| `email` | Not a valid address | `Invalid email address` |
+| `password` | Missing | `Password is required` |
+| `password` | Not a string | `Password must be a string` |
+| `password` | Shorter than 8 characters | `Password must be at least 8 characters` |
+| `password` | Longer than 72 characters | `Password must be at most 72 characters` |
+
+When the body itself is the problem, there is no field to point at: `message` gives the reason and `details` is omitted.
+
+| Problem | `message` |
+|---|---|
+| No body sent | `Request body is required` |
+| Body is JSON but not an object (e.g. an array) | `Request body must be a JSON object` |
+
+```json
+{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Request body is required"
   }
 }
 ```
 
 ### 400 Bad Request: invalid JSON
 
-The body cannot be parsed as JSON (for example a trailing comma or a missing quote). No `details` are returned.
+The body cannot be parsed as JSON (for example a trailing comma or a missing quote). A bare `null` body is also answered this way. No `details` are returned.
 
 ```json
 {
@@ -142,13 +167,11 @@ Unexpected server error, such as the database being unreachable. No internal det
 | HTTP status | `code` | When |
 |---|---|---|
 | 400 | `INVALID_JSON` | Body is not valid JSON. |
-| 400 | `VALIDATION_ERROR` | Body is valid JSON but is missing a required field or breaks a rule. |
+| 400 | `VALIDATION_ERROR` | Body is missing, is not a JSON object, is missing a required field, or breaks a rule. |
 | 409 | `EMAIL_ALREADY_REGISTERED` | Email is already in use. |
 | 500 | `INTERNAL_ERROR` | Unexpected server error. |
 
 ## Open questions
 
-- Minimum (and maximum) password length.
-- Whether `email` is normalized (trimmed, lower-cased) before the uniqueness check.
 - Whether registration also signs the user in and returns a token.
-- The `{ data }` / `{ error }` envelopes are not Nest's default shape; they need a response interceptor and a global exception filter, which do not exist yet.
+- The `{ data }` envelope needs a response interceptor, which does not exist yet. (The `{ error }` envelope is in place.)
