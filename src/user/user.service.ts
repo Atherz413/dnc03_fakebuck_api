@@ -21,6 +21,10 @@ export class UserService {
     return this.userRepository.create({ email: input.email, passwordHash });
   }
 
+  findById(id: string): Promise<User | null> {
+    return this.userRepository.findById(id);
+  }
+
   findCredentialsByEmail(email: string): Promise<UserCredentials | null> {
     return this.userRepository.findCredentialsByEmail(email);
   }
