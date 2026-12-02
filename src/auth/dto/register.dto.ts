@@ -1,33 +1,16 @@
 import { z } from 'zod';
+import { bodyObjectOptions } from './body-object.options.js';
+import { emailSchema } from './email.schema.js';
+import { passwordSchema } from './password.schema.js';
 
 export const registerSchema = z.object(
   {
-    email: z
-      .string({
-        error: (issue) =>
-          issue.input === undefined
-            ? 'Email is required'
-            : 'Email must be a string',
-      })
-      .trim()
-      .toLowerCase()
-      .pipe(z.email({ error: 'Invalid email address' })),
-    password: z
-      .string({
-        error: (issue) =>
-          issue.input === undefined
-            ? 'Password is required'
-            : 'Password must be a string',
-      })
-      .min(8, { error: 'Password must be at least 8 characters' })
-      .max(72, { error: 'Password must be at most 72 characters' }),
+    email: emailSchema,
+    password: passwordSchema.min(8, {
+      error: 'Password must be at least 8 characters',
+    }),
   },
-  {
-    error: (issue) =>
-      issue.input === undefined
-        ? 'Request body is required'
-        : 'Request body must be a JSON object',
-  },
+  bodyObjectOptions,
 );
 
 export type RegisterDto = z.infer<typeof registerSchema>;
