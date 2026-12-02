@@ -1,7 +1,18 @@
-import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Header,
+  HttpCode,
+  HttpStatus,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
 import type { User } from '../user/user.types.js';
+import { AccessTokenGuard } from './access-token.guard.js';
 import { AuthService } from './auth.service.js';
 import type { LoginResult } from './auth.types.js';
+import { CurrentUser } from './current-user.decorator.js';
 import { loginSchema, type LoginDto } from './dto/login.dto.js';
 import { registerSchema, type RegisterDto } from './dto/register.dto.js';
 
@@ -26,5 +37,13 @@ export class AuthController {
     const result = await this.authService.login(body);
 
     return { data: result };
+  }
+
+  @Get('me')
+  @UseGuards(AccessTokenGuard)
+  // Personal data: neither the browser nor a proxy may keep a copy.
+  @Header('Cache-Control', 'no-store')
+  me(@CurrentUser() user: User): { data: User } {
+    return { data: user };
   }
 }

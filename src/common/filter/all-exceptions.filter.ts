@@ -34,6 +34,14 @@ export class AllExceptionsFilter implements ExceptionFilter {
       return;
     }
 
+    // RFC 6750: a 401 for a missing or bad bearer token names the scheme.
+    if (
+      exception instanceof DomainError &&
+      exception.code === 'UNAUTHENTICATED'
+    ) {
+      res.setHeader('WWW-Authenticate', 'Bearer');
+    }
+
     res.status(status).json({ error: this.toErrorBody(exception, status) });
   }
 
