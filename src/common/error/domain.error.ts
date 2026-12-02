@@ -1,4 +1,4 @@
-export type DomainErrorCode = 'EMAIL_ALREADY_EXISTS';
+export type DomainErrorCode = 'EMAIL_ALREADY_EXISTS' | 'INVALID_CREDENTIALS';
 
 export abstract class DomainError extends Error {
   abstract readonly code: DomainErrorCode;

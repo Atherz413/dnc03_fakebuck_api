@@ -1,16 +1,9 @@
 import { z } from 'zod';
+import { emailSchema } from './email.schema.js';
 
 export const registerSchema = z.object(
   {
-    email: z
-      .string('Email is required and must be a string')
-      .trim()
-      .toLowerCase()
-      .pipe(
-        z
-          .email('Email must be a valid email address')
-          .max(254, 'Email must be at most 254 characters'),
-      ),
+    email: emailSchema,
     password: z
       .string('Password is required and must be a string')
       .min(8, 'Password must be at least 8 characters')
