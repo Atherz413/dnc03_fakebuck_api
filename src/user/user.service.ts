@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { HashService } from '../hash/hash.service.js';
 import { UserRepository } from './user.repository.js';
-import type { User } from './user.types.js';
+import type { User, UserCredentials } from './user.types.js';
 
 export interface CreateUserInput {
   email: string;
@@ -19,5 +19,9 @@ export class UserService {
     const passwordHash = await this.hashService.hash(input.password);
 
     return this.userRepository.create({ email: input.email, passwordHash });
+  }
+
+  findCredentialsByEmail(email: string): Promise<UserCredentials | null> {
+    return this.userRepository.findCredentialsByEmail(email);
   }
 }

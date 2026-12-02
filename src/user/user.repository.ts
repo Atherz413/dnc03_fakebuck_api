@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { isUniqueConstraintError } from '../persistence/prisma-error.js';
 import { PrismaService } from '../persistence/prisma.service.js';
 import { EmailAlreadyExistsError } from './user.errors.js';
-import type { CreateUserData, User } from './user.types.js';
+import type { CreateUserData, User, UserCredentials } from './user.types.js';
 
 // Listed explicitly so passwordHash is never selected by default.
 const userSelect = {
@@ -33,5 +33,12 @@ export class UserRepository {
       }
       throw error;
     }
+  }
+
+  findCredentialsByEmail(email: string): Promise<UserCredentials | null> {
+    return this.prisma.user.findUnique({
+      where: { email },
+      select: { ...userSelect, passwordHash: true },
+    });
   }
 }
