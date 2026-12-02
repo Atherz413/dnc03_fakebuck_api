@@ -33,31 +33,18 @@ Unknown fields are ignored.
 
 The email and password match an account. Signing in creates nothing, so the status is `200`, not `201`.
 
-The result is wrapped in `data`:
+Only the access token is returned, wrapped in `data`. The user is not returned; fetch it with the token once a route for that exists.
 
 | Field | Type | Notes |
 |---|---|---|
 | `accessToken` | string | A JWT signed with HS256, whose `sub` claim is the user's `id`. Send it on later requests as `Authorization: Bearer <accessToken>`. Clients should treat it as opaque and not read its claims. |
-| `tokenType` | string | Always `Bearer`. |
-| `expiresIn` | number | Seconds until `accessToken` expires. Set by the server's `JWT_EXPIRES_IN`; `900` (15 minutes) by default. There is no refresh token: sign in again when it expires. |
-| `user` | object | The signed-in user, with the same fields as the `data` of a `201` from [`POST /auth/register`](auth-register.md#201-created). The password hash is never returned. |
+
+The token expires after the server's `JWT_EXPIRES_IN` seconds, `900` (15 minutes) by default. The response does not say when; a request with an expired token is answered `401`. There is no refresh token: sign in again.
 
 ```json
 {
   "data": {
-    "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-    "tokenType": "Bearer",
-    "expiresIn": 900,
-    "user": {
-      "id": "0193a7f2-6c1e-7b3a-9f4d-2e8c1a5b7d90",
-      "email": "jane@example.com",
-      "displayName": null,
-      "bio": null,
-      "profileImageUrl": null,
-      "coverImageUrl": null,
-      "createdAt": "2026-12-01T05:30:00.000Z",
-      "updatedAt": "2026-12-01T05:30:00.000Z"
-    }
+    "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
   }
 }
 ```
