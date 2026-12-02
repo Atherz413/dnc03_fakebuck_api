@@ -1,4 +1,5 @@
 import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
+import type { AccessToken } from '../token/types/access-token.type.js';
 import {
     toUserResponse,
     type UserResponseDto,
@@ -11,7 +12,6 @@ import {
 } from './dto/login-response.dto.js';
 import { loginSchema, type LoginDto } from './dto/login.dto.js';
 import { registerSchema, type RegisterDto } from './dto/register.dto.js';
-import type { LoginResult } from './types/login-result.type.js';
 
 @Controller('auth')
 export class AuthController {
@@ -30,7 +30,7 @@ export class AuthController {
     async login(
         @Body({ schema: loginSchema }) body: LoginDto,
     ): Promise<{ data: LoginResponseDto }> {
-        const result: LoginResult = await this.authService.login(body);
-        return { data: toLoginResponse(result) };
+        const token: AccessToken = await this.authService.login(body);
+        return { data: toLoginResponse(token) };
     }
 }

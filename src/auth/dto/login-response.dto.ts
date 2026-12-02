@@ -1,19 +1,10 @@
 import type { AccessToken } from '../../token/types/access-token.type.js';
-import {
-  toUserResponse,
-  type UserResponseDto,
-} from '../../users/dto/user-response.dto.js';
-import type { LoginResult } from '../types/login-result.type.js';
 
-export interface LoginResponseDto extends AccessToken {
-  user: UserResponseDto;
+/** The access token only. */
+export interface LoginResponseDto {
+  accessToken: string;
 }
 
-export function toLoginResponse(result: LoginResult): LoginResponseDto {
-  return {
-    accessToken: result.accessToken,
-    tokenType: result.tokenType,
-    expiresIn: result.expiresIn,
-    user: toUserResponse(result.user),
-  };
+export function toLoginResponse(token: AccessToken): LoginResponseDto {
+  return { accessToken: token.accessToken };
 }

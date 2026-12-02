@@ -7,7 +7,6 @@ import { UsersService } from '../users/users.service.js';
 import type { LoginDto } from './dto/login.dto.js';
 import type { RegisterDto } from './dto/register.dto.js';
 import { InvalidCredentialsError } from './errors/invalid-credentials.error.js';
-import type { LoginResult } from './types/login-result.type.js';
 
 @Injectable()
 export class AuthService {
@@ -24,12 +23,9 @@ export class AuthService {
     });
   }
 
-  async login(dto: LoginDto): Promise<LoginResult> {
+  async login(dto: LoginDto): Promise<AccessToken> {
     const user: User = await this.verifyCredentials(dto.email, dto.password);
-    const token: AccessToken = await this.tokenService.issueAccessToken(
-      user.id,
-    );
-    return { ...token, user };
+    return this.tokenService.issueAccessToken(user.id);
   }
 
   /** The user whose email and password match; throws `InvalidCredentialsError` otherwise. */
