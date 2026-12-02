@@ -1,7 +1,17 @@
-import { Body, Controller, Post } from '@nestjs/common';
-import type { UserResponse } from '../users/types/user-response.type.js';
+import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
+import {
+    toUserResponse,
+    type UserResponseDto,
+} from '../users/dto/user-response.dto.js';
+import type { User } from '../users/types/user.type.js';
 import { AuthService } from './auth.service.js';
+import {
+    toLoginResponse,
+    type LoginResponseDto,
+} from './dto/login-response.dto.js';
+import { loginSchema, type LoginDto } from './dto/login.dto.js';
 import { registerSchema, type RegisterDto } from './dto/register.dto.js';
+import type { LoginResult } from './types/login-result.type.js';
 
 @Controller('auth')
 export class AuthController {
@@ -10,8 +20,17 @@ export class AuthController {
     @Post('register')
     async register(
         @Body({ schema: registerSchema }) body: RegisterDto,
-    ): Promise<{ data: UserResponse }> {
-        const user: UserResponse = await this.authService.register(body);
-        return { data: user };
+    ): Promise<{ data: UserResponseDto }> {
+        const user: User = await this.authService.register(body);
+        return { data: toUserResponse(user) };
+    }
+
+    @Post('login')
+    @HttpCode(HttpStatus.OK)
+    async login(
+        @Body({ schema: loginSchema }) body: LoginDto,
+    ): Promise<{ data: LoginResponseDto }> {
+        const result: LoginResult = await this.authService.login(body);
+        return { data: toLoginResponse(result) };
     }
 }

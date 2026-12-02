@@ -1,7 +1,11 @@
-/** A user as exposed outside the users module; never includes the password hash. */
-export interface UserResponse {
+/**
+ * A user as the application sees it, password hash included.
+ * Never send it as is: map it with `toUserResponse()` first.
+ */
+export interface User {
   id: string;
   email: string;
+  passwordHash: string;
   displayName: string | null;
   bio: string | null;
   profileImageUrl: string | null;
