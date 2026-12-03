@@ -7,3 +7,13 @@ export class EmailAlreadyExistsError extends DomainError {
     super('Email already exists', options);
   }
 }
+
+// Also for an id that isn't a UUID: no user can have one, and the client
+// shows the same "profile not found" page either way.
+export class UserNotFoundError extends DomainError {
+  readonly code = 'USER_NOT_FOUND';
+
+  constructor(options?: ErrorOptions) {
+    super('User not found', options);
+  }
+}

@@ -1,7 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { HashService } from '../hash/hash.service.js';
+import { UserNotFoundError } from './user.errors.js';
 import { UserRepository } from './user.repository.js';
-import type { User, UserCredentials } from './user.types.js';
+import type { User, UserCredentials, UserProfile } from './user.types.js';
 
 export interface CreateUserInput {
   email: string;
@@ -23,6 +24,17 @@ export class UserService {
 
   findById(id: string): Promise<User | null> {
     return this.userRepository.findById(id);
+  }
+
+  // Throws UserNotFoundError when no user has this id, or the id isn't a UUID.
+  async getProfile(id: string): Promise<UserProfile> {
+    const profile = await this.userRepository.findProfileById(id);
+
+    if (!profile) {
+      throw new UserNotFoundError();
+    }
+
+    return profile;
   }
 
   findCredentialsByEmail(email: string): Promise<UserCredentials | null> {
