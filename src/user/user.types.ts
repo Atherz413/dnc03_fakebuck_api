@@ -9,6 +9,18 @@ export interface User {
   updatedAt: Date;
 }
 
+// What anyone signed in may see of a user: no email, since the profile may be
+// someone else's.
+export type UserProfile = Pick<
+  User,
+  | 'id'
+  | 'displayName'
+  | 'bio'
+  | 'profileImageUrl'
+  | 'coverImageUrl'
+  | 'createdAt'
+>;
+
 export interface UserCredentials extends User {
   passwordHash: string;
 }
